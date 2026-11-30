@@ -1,27 +1,37 @@
-param webAppName string // = uniqueString(resourceGroup().id) // unique String gets created from az cli instructions
-param sku string = 'F1' // The SKU of App Service Plan
+param webAppName string = uniqueString(resourceGroup().id)
+param sku string = 'B1'
 param location string = resourceGroup().location
 
-var appServicePlanName = toLower('AppServicePlan-${webAppName}')
+var appServicePlanName = toLower('appserviceplan-${webAppName}')
 
-resource appServicePlan 'Microsoft.Web/serverfarms@2022-09-01' = {
+resource appServicePlan 'Microsoft.Web/serverfarms@2020-06-01' = {
   name: appServicePlanName
   location: location
+  kind: 'linux'
+
+  sku: {
+    name: sku
+    tier: 'Basic'
+    size: 'B1'
+    capacity: 1
+  }
+
   properties: {
     reserved: true
   }
-  sku: {
-    name: sku
-  }
 }
-resource appService 'Microsoft.Web/sites@2022-09-01' = {
+
+resource appService 'Microsoft.Web/sites@2020-06-01' = {
   name: webAppName
-  kind: 'app'
+  kind: 'app,linux'
   location: location
+
   properties: {
     serverFarmId: appServicePlan.id
+
     siteConfig: {
       linuxFxVersion: 'DOTNETCORE|8.0'
+
       appSettings: [
         {
           name: 'ASPNETCORE_ENVIRONMENT'
@@ -33,5 +43,7 @@ resource appService 'Microsoft.Web/sites@2022-09-01' = {
         }
       ]
     }
+
+    httpsOnly: true
   }
 }
